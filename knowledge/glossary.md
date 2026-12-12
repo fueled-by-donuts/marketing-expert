@@ -52,9 +52,11 @@ Short definitions in plain English. Each entry opens with a one-line explanation
 - **Category**: the kind of product buyers file you under, which sets who they compare you with. Also called market category; choosing it is part of positioning and sets assumptions about competitors, price and features. See positioning.
 - **Category entry point**: a need or situation that makes someone start looking for a kind of product. "My laptop just died". Brands try to be linked to these in memory. See brand-and-demand.
 - **ccTLD**: a country web address ending such as .de or .fr. See international-seo.
+- **CCV (concurrent viewers)**: how many people watch a live stream at the same moment, usually averaged over a stream or a month. Average CCV × hours streamed = hours watched, the unit live sponsorships are priced on. See pr-and-influencers.
 - **Champion**: the person inside a buying company who wants your product and argues for it. See b2b-saas-sales-led, founder-led-sales.
 - **Churn**: the customers, or the revenue, you lose in a period. Logo churn counts customers lost; revenue churn counts money lost. Annual churn = 1 − (1 − monthly)^12, not monthly × 12: 3% a month is about 30.6% a year. See metrics-and-measurement, retention-and-expansion.
 - **Citation (local SEO)**: a listing of your business name, address and phone on another site. Such as a directory. See local-seo.
+- **Clipping**: cutting short clips from a longer video or live stream and posting them on short-video apps. Brands run clipping campaigns that pay creators per 1,000 views of the clips, up to a cap per clip. See pr-and-influencers.
 - **COGS (cost of goods sold)**: the direct cost of making or buying what you sold. Excludes overheads such as rent and marketing. See ecommerce-dtc.
 - **Cohort**: a group of customers who started in the same week or month, followed over time. Comparing cohorts shows whether retention is improving; an average over all customers hides worse recent groups. See metrics-and-measurement.
 - **Cold start**: a new marketplace or network has too few users on each side to be useful. Also called the chicken-and-egg problem. See marketplaces.
@@ -270,6 +272,7 @@ Short definitions in plain English. Each entry opens with a one-line explanation
 - **Value proposition**: the main benefit you promise a buyer, and why they should believe it. Comes from positioning. See messaging-and-copy, landing-pages-and-cro.
 - **Van Westendorp**: a pricing survey asking at which prices a product seems too cheap or too expensive. Four questions: too cheap, cheap, expensive, too expensive. See pricing.
 - **Venture capital (VC)**: money from investors who buy part of a young company, hoping for a huge sale later. Suits products that can grow very large; most venture-backed companies never return investors' money. See market-sizing-and-timing, startup-risk-and-opportunity.
+- **Viewbots**: fake viewers bought to inflate a live stream's viewer count. A count that jumps without matching chat, or stays unnaturally flat, is a warning sign. See pr-and-influencers.
 - **Win rate**: the share of real potential deals that become customers. Share of qualified sales opportunities that are won. See b2b-saas-sales-led.
 - **Win/loss interview**: asking recent buyers and lost prospects why they chose you or not. See competitive-analysis, customer-research.
 - **WTP (willingness to pay)**: the most a customer would pay. See pricing.

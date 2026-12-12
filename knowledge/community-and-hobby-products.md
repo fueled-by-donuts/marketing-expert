@@ -77,7 +77,7 @@ _In short:_ Ask moderators first, time launches to game patches and seasons, wor
 
 - **Moderators first.** Ask before posting in a server or subreddit and act on their feedback; a moderator who installs it brings the whole server [practitioner].
 - **Time launches to the game's calendar.** Patches, new seasons, ladder resets and expansions are when players look for new builds, guides and tools; search and community activity rise around them [practitioner]. Ship updates before the event, not after (see launches-and-gtm).
-- **Creator partnerships.** Streamers and YouTubers in the game can show the tool in use; offer free access or credit. If you pay, disclosure rules apply (see pr-and-influencers).
+- **Creator partnerships.** Streamers and YouTubers in the game can show the tool in use; offer free access or credit. If you pay, disclosure rules apply (see pr-and-influencers). A paid live stream is priced on concurrent viewers, not followers, and in one large study of games its effect on players was small and gone within hours; games from lesser-known publishers were the exception [research; Twitch, games only, abstract read]; see pr-and-influencers, Live streamers.
 - **Reddit**: follow each subreddit's self-promotion rules and disclose you made it (see organic-social-and-community).
 - **Built-in sharing**: bot outputs, shareable builds and profile pages carry your name to new servers; this is usually the main growth loop (see referral-programs on loops) [practitioner].
 
@@ -115,4 +115,4 @@ _In short:_ Avoid applying startup logic to a fun project, paywalling the core f
 
 ## Sources
 
-research/community-and-hobby-products.md (Discord developer docs and policies; Blizzard, Riot and Valve terms; Patreon, GitHub Sponsors, Ko-fi fees; Folta, Delmar & Wennberg 2010; Raffiee & Feng 2014; Tidelift surveys; MEE6 anecdote). First read via search snippets; most primary pages re-read 2026-10-05.
+research/community-and-hobby-products.md (Discord developer docs and policies; Blizzard, Riot and Valve terms; Patreon, GitHub Sponsors, Ko-fi fees; Folta, Delmar & Wennberg 2010; Raffiee & Feng 2014; Tidelift surveys; MEE6 anecdote). First read via search snippets; most primary pages re-read 2026-10-05. research/live-streaming-sponsorships.md (Huang & Morozov 2025 on sponsored Twitch streams).

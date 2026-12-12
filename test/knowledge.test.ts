@@ -69,6 +69,10 @@ describe("knowledge base", () => {
     ["newsletter original research thought leadership", "content-marketing"],
     ["linkedin tiktok reddit community", "organic-social-and-community"],
     ["journalist pitch influencer disclosure ftc", "pr-and-influencers"],
+    ["sponsor a twitch streamer", "pr-and-influencers"],
+    ["how much to pay a streamer to play our game live", "pr-and-influencers"],
+    ["streamer viewbots fake viewers", "pr-and-influencers"],
+    ["disclose sponsorship in a live stream", "pr-and-influencers"],
     ["affiliate commission integration partner", "partnerships-and-affiliates"],
     ["referral program double-sided incentive", "referral-programs"],
     ["cold email sequence abm account tiers", "outbound-and-abm"],
@@ -86,4 +90,11 @@ describe("knowledge base", () => {
     const hits = searchKnowledge(q, 3);
     expect(hits.map((h) => h.slug)).toContain(slug);
   });
+  // The playbook's Sources and Common mistakes sections once outranked the streamer advice for these.
+  it.each(["sponsor a twitch streamer", "how much to pay a streamer to play our game live", "streamer viewbots fake viewers", "disclose sponsorship in a live stream"])(
+    "%s → the live-streamer section first",
+    (q) => {
+      expect(searchKnowledge(q, 1)[0].heading).toMatch(/^Sponsoring live streamers/);
+    },
+  );
 });

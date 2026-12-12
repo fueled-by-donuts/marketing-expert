@@ -373,3 +373,13 @@ Still open after the review (not built; no source in `research/` yet):
 - Peru and Portugal law sections; general Brazilian consumer and privacy law.
 - `check_answer` flag on regulated testimonials: still held for an eval case and runs.
 
+## Outside the rounds (2026-12-11)
+
+A founder question that no playbook search answered: four queries about sponsoring live streamers (`test/knowledge.test.ts`) returned no creator section.
+
+| # | Lead | Hop | From | Would change | Result that would change it | Status |
+|---|---|---|---|---|---|---|
+| 174 | How a live-stream sponsorship is priced, what it does for sales, and how to check and disclose it | 0 | founder question | `pr-and-influencers.md` creator section and FTC list; creator line in `community-and-hobby-products.md` | A pricing unit other than followers, effect evidence, and platform or FTC rules specific to live streams | done: `live-streaming-sponsorships.md` |
+| 175 | Does the "lesser-known publisher" exception hold for a non-game product (companion app, developer tool)? | 1 | 174 | the effect bullet in `pr-and-influencers.md` | A study of sponsored streams for a non-game product, either way | queued |
+| 176 | Code, link or chat-command conversion from live sponsorships | 1 | 174 | the "one code per streamer" bullet | Measured redemption rates with a denominator | queued: no study found in 174 |
+
