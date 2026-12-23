@@ -146,7 +146,7 @@ export function getProfile(name: string): BusinessProfile | null {
 
 /**
  * Merge `patch` into the stored profile. Scalars replace; arrays replace (send the full list);
- * metrics and voice merge by key; predictions merge by id (see mergePredictions). Pass null for a field to delete it. If the stored file can't be read,
+ * metrics and voice merge by key, and so do the word swaps in voice.prefer; predictions merge by id (see mergePredictions). Pass null for a field to delete it. If the stored file can't be read,
  * it is moved to <name>.json.bak (or a name with the time, if that exists), the save starts from an empty profile, and a message is added to `warnings`.
  */
 export function saveProfile(name: string, patch: Partial<Record<keyof BusinessProfile, unknown>>, warnings: string[] = []): BusinessProfile {
@@ -176,6 +176,8 @@ export function saveProfile(name: string, patch: Partial<Record<keyof BusinessPr
       merged.metrics = m;
     } else if (k === "voice" && typeof v === "object") {
       const voice: Record<string, unknown> = { ...(existing.voice ?? {}), ...(v as object) };
+      const swaps = (v as { prefer?: Record<string, string | null> | null }).prefer;
+      if (swaps) voice.prefer = Object.fromEntries(Object.entries({ ...(existing.voice?.prefer ?? {}), ...swaps }).filter(([, to]) => to !== null));
       for (const vk of Object.keys(voice)) if (voice[vk] === null) delete voice[vk];
       merged.voice = voice;
     } else if (k === "predictions" && Array.isArray(v)) {
