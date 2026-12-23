@@ -161,7 +161,7 @@ The audit tools fetch URLs the model chooses, and web pages can contain hidden i
 
 ## Limits
 
-- No live data connectors (Google Analytics, Search Console, ad platforms, Stripe): numbers come from you or from another MCP server you connect. `check_search_console` reads Search Console data fetched that way, including from Google's own server (`https://searchconsole.googleapis.com/mcp`: no Google documentation found as of 2026-12-22; needs your own Google Cloud OAuth client; setup in `research/search-console-data.md` §6). It has been run on one real property, too small to test its lists, and its reading of Google's rows follows that server's published schema, not a signed-in call.
+- No live data connectors (Google Analytics, Search Console, ad platforms, Stripe): numbers come from you or from another MCP server you connect. `check_search_console` reads Search Console data fetched that way, including from Google's own server (`https://searchconsole.googleapis.com/mcp`: no Google documentation found as of 2026-12-22; needs your own Google Cloud OAuth client; setup in `research/search-console-data.md` §6). It has been run on rows fetched from that server for one real property, too small to test most of its lists.
 - Evidence qualifiers and moves that bundle two actions still slip past the self-checks.
 - The playbooks outside developer tools haven't been evaluated yet.
 
