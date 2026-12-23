@@ -31,6 +31,12 @@ describe("analyze_copy with a voice", () => {
     expect(voiceFlags(r.json)).toHaveLength(2);
     expect(r.json.voice.notChecked.join()).toMatch(/warm, never salesy/);
   });
+  it("keeps earlier swaps when a later save adds one, and null removes one", async () => {
+    await call("save_business_profile", { name: "swaps", voice: { prefer: { user: "team", cheap: "fixed price" } } });
+    await call("save_business_profile", { name: "swaps", voice: { prefer: { client: "partner", cheap: null } } });
+    const r = await call("analyze_copy", { text: "Cheap plans for users and clients.", profile: "swaps" });
+    expect(r.json.voice.checked.sort()).toEqual(["client", "user"]);
+  });
   it("lets an inline voice replace the profile's keys for this call", async () => {
     const r = await call("analyze_copy", { text: "Cheap logos for clients.", profile: "studio", voice: { prefer: { logo: "brand mark" } } });
     const msgs = voiceFlags(r.json).join("\n");

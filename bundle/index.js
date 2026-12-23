@@ -40020,15 +40020,19 @@ function readability(text) {
   };
 }
 var MAX_PHRASE_WORDS = 4;
+var straightQuotes = (s) => s.replace(/[\u2018\u2019]/g, "'");
 function phraseRe(phrase) {
-  const parts = phrase.trim().toLowerCase().split(/\s+/).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/-/g, "[- ]?"));
-  parts.push(`${parts.pop()}(?:s|es)?`);
+  const parts = straightQuotes(phrase).trim().toLowerCase().split(/\s+/).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/-/g, "[- ]?"));
+  const last = parts.pop();
+  parts.push(/[^aeiou\W]y$/.test(last) ? `${last.slice(0, -1)}(?:y|ies)` : `${last}(?:s|es)?`);
   return new RegExp(`(?<![\\p{L}\\p{N}-])${parts.join("\\s+")}(?![\\p{L}\\p{N}-])`, "giu");
 }
 function checkVoice(text, voice, flags) {
   const checked = [];
+  const plain = straightQuotes(text);
+  const spans = (phrase) => [...plain.matchAll(phraseRe(phrase))].map((m) => ({ start: m.index, end: m.index + m[0].length }));
   const notChecked = (voice.do ?? []).map((d) => `${d} (a "do" rule; read it yourself)`);
-  const entries = [...(voice.dont ?? []).map((d) => [d, void 0]), ...Object.entries(voice.prefer ?? {})];
+  const entries = [...(voice.dont ?? []).map((d) => [d, void 0]), ...Object.entries(voice.prefer ?? {}).filter((e) => e[1] !== null)];
   for (const [phrase, instead] of entries) {
     if (!/[\p{L}\p{N}]/u.test(phrase)) continue;
     if (phrase.trim().split(/\s+/).length > MAX_PHRASE_WORDS) {
@@ -40036,9 +40040,9 @@ function checkVoice(text, voice, flags) {
       continue;
     }
     checked.push(phrase);
-    const re = phraseRe(phrase);
-    const n = (text.match(re) ?? []).length;
-    if (n) flags.push({ type: "voice", severity: "warning", message: `"${phrase}" \xD7${n}: ${instead ? `the voice says use "${instead}" instead` : "the voice says not to use it"}`, excerpt: excerptAround(text, re) });
+    const preferred = instead?.trim() ? spans(instead) : [];
+    const hits = spans(phrase).filter((h) => !preferred.some((p) => p.start <= h.start && h.end <= p.end));
+    if (hits.length) flags.push({ type: "voice", severity: "warning", message: `"${phrase}" \xD7${hits.length}: ${instead ? `the voice says use "${instead}" instead` : "the voice says not to use it"}`, excerpt: excerptAt(text, hits[0].start, hits[0].end) });
   }
   return { checked, notChecked, note: VOICE_NOTE };
 }
@@ -40080,10 +40084,13 @@ function analyzeCopy(text, voice) {
   return { readability: r, youCount: you, weCount: we, numbersCount: numbers, flags, ...voiceResult ? { voice: voiceResult } : {} };
 }
 function excerptAround(text, re) {
-  const m = new RegExp(re.source, re.flags.replace("g", "")).exec(text);
+  const m = new RegExp(re.source, "i").exec(text);
   if (!m) return void 0;
-  const start = Math.max(0, m.index - 30);
-  return (start > 0 ? "\u2026" : "") + text.slice(start, m.index + m[0].length + 30).replace(/\s+/g, " ") + "\u2026";
+  return excerptAt(text, m.index, m.index + m[0].length);
+}
+function excerptAt(text, from, to) {
+  const start = Math.max(0, from - 30);
+  return (start > 0 ? "\u2026" : "") + text.slice(start, to + 30).replace(/\s+/g, " ") + "\u2026";
 }
 function checkLimits(platform, fields) {
   const spec = Object.hasOwn(PLATFORM_LIMITS, platform) ? PLATFORM_LIMITS[platform] : void 0;
@@ -41515,6 +41522,8 @@ function saveProfile(name, patch, warnings = []) {
       merged.metrics = m;
     } else if (k === "voice" && typeof v === "object") {
       const voice = { ...existing.voice ?? {}, ...v };
+      const swaps = v.prefer;
+      if (swaps) voice.prefer = Object.fromEntries(Object.entries({ ...existing.voice?.prefer ?? {}, ...swaps }).filter(([, to]) => to !== null));
       for (const vk of Object.keys(voice)) if (voice[vk] === null) delete voice[vk];
       merged.voice = voice;
     } else if (k === "predictions" && Array.isArray(v)) {
@@ -43251,7 +43260,7 @@ var readOnly = { readOnlyHint: true, openWorldHint: false };
 var voiceSchema = external_exports.object({
   do: external_exports.array(external_exports.string()).nullable().optional().describe("Guidance in the founder's words (e.g. short sentences); not checked by any tool"),
   dont: external_exports.array(external_exports.string()).nullable().optional().describe("Words or short phrases the copy must not use (e.g. cheap)"),
-  prefer: external_exports.record(external_exports.string(), external_exports.string()).nullable().optional().describe('Word swaps, e.g. {"user": "team"}; save the singular to catch plurals too')
+  prefer: external_exports.record(external_exports.string(), external_exports.string().nullable()).nullable().optional().describe('Word swaps, e.g. {"user": "team"}; save the singular to catch plurals too')
 });
 var HOSTED_NOTE = `This is marketing-expert's hosted endpoint. scan_source and verify_quotes are not on it, because they read directories on the server, not in the user's repo. Where the rules above call for them, read the files yourself and say the check was done by hand, or install the local server for those checks: ${INSTALL_COMMAND}`;
 function createServer(opts = {}) {
@@ -44046,7 +44055,7 @@ ${HOSTED_NOTE}` : INSTRUCTIONS });
     "save_business_profile",
     {
       title: "Save business profile",
-      description: "Create or update a business profile. Scalars and lists replace (send the full list); metrics and voice merge by key; predictions merge by id; null deletes a field or metric. Only save facts the user confirmed; date every metric, and mark it counted only if it was looked up in a record. Save each move the user takes on as a prediction, so the next run asks what happened.",
+      description: "Create or update a business profile. Scalars and lists replace (send the full list); metrics, voice and the swaps in voice.prefer merge by key; predictions merge by id; null deletes a field, metric or swap. Only save facts the user confirmed; date every metric, and mark it counted only if it was looked up in a record. Save each move the user takes on as a prediction, so the next run asks what happened.",
       inputSchema: {
         name: external_exports.string().describe("Profile id: lowercase letters, digits, dashes"),
         ...profileFields

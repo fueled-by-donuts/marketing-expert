@@ -134,23 +134,29 @@ export interface CopyAnalysis {
 export interface Voice {
   do?: string[] | null;
   dont?: string[] | null;
-  prefer?: Record<string, string> | null;
+  prefer?: Record<string, string | null> | null;
 }
 
 // Past this many words a dont entry reads as a rule ("never talk down to beginners"), which can't be matched.
 const MAX_PHRASE_WORDS = 4;
 
+/** Same length as the input, so match positions still fit the original text. */
+const straightQuotes = (s: string) => s.replace(/[\u2018\u2019]/g, "'");
+
 function phraseRe(phrase: string): RegExp {
-  const parts = phrase.trim().toLowerCase().split(/\s+/).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/-/g, "[- ]?"));
+  const parts = straightQuotes(phrase).trim().toLowerCase().split(/\s+/).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/-/g, "[- ]?"));
   // The last word may take a plural ending, so "user" also finds "users". Save the singular to catch both.
-  parts.push(`${parts.pop()}(?:s|es)?`);
+  const last = parts.pop()!;
+  parts.push(/[^aeiou\W]y$/.test(last) ? `${last.slice(0, -1)}(?:y|ies)` : `${last}(?:s|es)?`);
   return new RegExp(`(?<![\\p{L}\\p{N}-])${parts.join("\\s+")}(?![\\p{L}\\p{N}-])`, "giu");
 }
 
 function checkVoice(text: string, voice: Voice, flags: CopyFlag[]): { checked: string[]; notChecked: string[]; note: string } {
   const checked: string[] = [];
+  const plain = straightQuotes(text);
+  const spans = (phrase: string) => [...plain.matchAll(phraseRe(phrase))].map((m) => ({ start: m.index, end: m.index + m[0].length }));
   const notChecked = (voice.do ?? []).map((d) => `${d} (a "do" rule; read it yourself)`);
-  const entries: Array<[string, string | undefined]> = [...(voice.dont ?? []).map((d) => [d, undefined] as [string, undefined]), ...Object.entries(voice.prefer ?? {})];
+  const entries: Array<[string, string | undefined]> = [...(voice.dont ?? []).map((d) => [d, undefined] as [string, undefined]), ...Object.entries(voice.prefer ?? {}).filter((e): e is [string, string] => e[1] !== null)];
   for (const [phrase, instead] of entries) {
     if (!/[\p{L}\p{N}]/u.test(phrase)) continue;
     if (phrase.trim().split(/\s+/).length > MAX_PHRASE_WORDS) {
@@ -158,9 +164,10 @@ function checkVoice(text: string, voice: Voice, flags: CopyFlag[]): { checked: s
       continue;
     }
     checked.push(phrase);
-    const re = phraseRe(phrase);
-    const n = (text.match(re) ?? []).length;
-    if (n) flags.push({ type: "voice", severity: "warning", message: `"${phrase}" ×${n}: ${instead ? `the voice says use "${instead}" instead` : "the voice says not to use it"}`, excerpt: excerptAround(text, re) });
+    // "app" -> "mobile app": an "app" inside "mobile app" is already the preferred wording.
+    const preferred = instead?.trim() ? spans(instead) : [];
+    const hits = spans(phrase).filter((h) => !preferred.some((p) => p.start <= h.start && h.end <= p.end));
+    if (hits.length) flags.push({ type: "voice", severity: "warning", message: `"${phrase}" ×${hits.length}: ${instead ? `the voice says use "${instead}" instead` : "the voice says not to use it"}`, excerpt: excerptAt(text, hits[0].start, hits[0].end) });
   }
   return { checked, notChecked, note: VOICE_NOTE };
 }
@@ -207,10 +214,14 @@ export function analyzeCopy(text: string, voice?: Voice): CopyAnalysis {
 }
 
 function excerptAround(text: string, re: RegExp): string | undefined {
-  const m = new RegExp(re.source, re.flags.replace("g", "")).exec(text);
+  const m = new RegExp(re.source, "i").exec(text);
   if (!m) return undefined;
-  const start = Math.max(0, m.index - 30);
-  return (start > 0 ? "…" : "") + text.slice(start, m.index + m[0].length + 30).replace(/\s+/g, " ") + "…";
+  return excerptAt(text, m.index, m.index + m[0].length);
+}
+
+function excerptAt(text: string, from: number, to: number): string {
+  const start = Math.max(0, from - 30);
+  return (start > 0 ? "…" : "") + text.slice(start, to + 30).replace(/\s+/g, " ") + "…";
 }
 
 export interface LimitCheck {

@@ -109,7 +109,7 @@ const readOnly = { readOnlyHint: true, openWorldHint: false } as const;
 const voiceSchema = z.object({
   do: z.array(z.string()).nullable().optional().describe("Guidance in the founder's words (e.g. short sentences); not checked by any tool"),
   dont: z.array(z.string()).nullable().optional().describe("Words or short phrases the copy must not use (e.g. cheap)"),
-  prefer: z.record(z.string(), z.string()).nullable().optional().describe('Word swaps, e.g. {"user": "team"}; save the singular to catch plurals too'),
+  prefer: z.record(z.string(), z.string().nullable()).nullable().optional().describe('Word swaps, e.g. {"user": "team"}; save the singular to catch plurals too'),
 });
 
 /** Appended on the hosted endpoint, which leaves out the tools that read the host's disk. */
@@ -1056,7 +1056,7 @@ export function createServer(opts: { updates?: UpdateCheck; hosted?: boolean } =
     {
       title: "Save business profile",
       description:
-        "Create or update a business profile. Scalars and lists replace (send the full list); metrics and voice merge by key; predictions merge by id; null deletes a field or metric. Only save facts the user confirmed; date every metric, and mark it counted only if it was looked up in a record. Save each move the user takes on as a prediction, so the next run asks what happened.",
+        "Create or update a business profile. Scalars and lists replace (send the full list); metrics, voice and the swaps in voice.prefer merge by key; predictions merge by id; null deletes a field, metric or swap. Only save facts the user confirmed; date every metric, and mark it counted only if it was looked up in a record. Save each move the user takes on as a prediction, so the next run asks what happened.",
       inputSchema: {
         name: z.string().describe("Profile id: lowercase letters, digits, dashes"),
         ...profileFields,

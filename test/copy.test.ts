@@ -104,6 +104,23 @@ describe("copy analysis against a saved voice", () => {
     expect(r.voice?.notChecked.join("\n")).toMatch(/never talk down/);
     expect(r.voice?.note).toMatch(/by word, not meaning/);
   });
+  const voiceMsgs = (text: string, v: Parameters<typeof analyzeCopy>[1]) => analyzeCopy(text, v).flags.filter((f) => f.type === "voice");
+  it("doesn't flag a word where the preferred wording already contains it", () => {
+    const v = { prefer: { app: "mobile app" } };
+    expect(voiceMsgs("Download the mobile app. Our mobile apps sync.", v)).toEqual([]);
+    const f = voiceMsgs("The mobile app is out. Get the app now.", v);
+    expect(f[0].message).toMatch(/"app" ×1/);
+    expect(f[0].excerpt).toMatch(/Get the app now/);
+  });
+  it("matches straight and curly apostrophes alike", () => {
+    expect(voiceMsgs("Don\u2019t worry about it.", { dont: ["don't worry"] })).toHaveLength(1);
+    expect(voiceMsgs("Don't worry about it.", { dont: ["don\u2019t worry"] })).toHaveLength(1);
+  });
+  it("finds plurals that change y to ies, and not other words", () => {
+    expect(voiceMsgs("For agencies and one agency.", { prefer: { agency: "studio" } })[0].message).toMatch(/×2/);
+    expect(voiceMsgs("Three days, two keys.", { dont: ["day", "key"] })).toHaveLength(2);
+    expect(voiceMsgs("Agent work.", { dont: ["agency"] })).toEqual([]);
+  });
   it("says nothing about voice when none is given", () => {
     expect(analyzeCopy("Plans for users.").voice).toBeUndefined();
   });
