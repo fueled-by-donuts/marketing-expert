@@ -66,7 +66,7 @@ The server:
 - `tools/list` works without signing in; `tools/call` returns 401. Google's authorization server advertises no dynamic client registration, so a client needs an OAuth client ID made in the user's own Google Cloud project. [8]
 - The metadata lists both `webmasters` (write) and `webmasters.readonly`. Pin the second. [8]
 
-Setup in Claude Code [derived from 8 and 13; not run end to end]: enable the Search Console API in a Google Cloud project, create a "Desktop app" OAuth client, then run this and sign in with `/mcp`:
+Setup in Claude Code [derived from 8 and 13; the OAuth client type and scope were tested with a script, this command was not]: enable the Search Console API in a Google Cloud project, create a "Desktop app" OAuth client, then run this and sign in with `/mcp`:
 
 ```bash
 claude mcp add-json google-search-console '{"type":"http","url":"https://searchconsole.googleapis.com/mcp","oauth":{"clientId":"YOUR_CLIENT_ID","callbackPort":8080,"scopes":"https://www.googleapis.com/auth/webmasters.readonly"}}' --client-secret
@@ -81,10 +81,15 @@ Generative AI rows:
 - A page's AI share is computed only against rows grouped by page alone: rows with a query leave out hidden queries, so they understate the page's total. [derived from 2]
 - A page with no AI clicks is listed with the chance of that zero at the CTR of the site's other AI rows; on few impressions the zero says little. [derived]
 
-First run on a real property, 2026-12-22: a small site with under 200 impressions in 28 days, no clicks and 2 AI impressions. The tool read the rows and correctly listed nothing, saying how many rows were under the impression floor. This tests the reading, not the lists.
+Signed-in run, 2026-12-22, on one small real property, with a Desktop app OAuth client and only the `webmasters.readonly` scope [read 2026-12-22]:
+
+- `sites_list` and `query` both worked. Rows came back as `{keys, clicks, impressions, ctr, position}`, with zeros written out; AI rows had no `position`. The same rows are in `structuredContent` and as JSON text.
+- AI data by `QUERY` returned `isError` with "Request for scope GENERATIVE_AI cannot be grouped by QUERY".
+- Over 28 days (under 200 impressions, no clicks) every list was empty, and the tool said how many rows were under the impression floor.
+- From 18 May, 62 pages had AI impressions and each got a share of its overall impressions, none over 100%. Two pages were in striking distance. No page without AI clicks reached 20 impressions, so that list is still untested on real data.
 
 ## Open questions
 
-- None of these checks has been run on a property with enough traffic to fill the lists, and no signed-in call to Google's MCP server has been made. Next run: compare the striking-distance and low-CTR lists with what an SEO would pick by hand.
+- None of these checks has been run on a property with enough traffic to fill the lists. Next run: compare the striking-distance and low-CTR lists with what an SEO would pick by hand.
 - Whether 8-20 or 11-30 finds more pages that then move.
 - Read source 7 when a session can reach developers.google.com: it likely states the daily row cap per property.
