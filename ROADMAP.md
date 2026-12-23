@@ -4,7 +4,7 @@ What isn't built yet, what's weak in what is built, and what can't be measured o
 
 ## Not built yet
 
-1. **Live data.** Google Analytics, ad platforms and Stripe. Today most diagnoses run on numbers you type in or on labelled assumptions. This is the biggest gap. Since 2026-12-10, `check_search_console` reads Search Console data that another MCP server or a CSV export provides, rather than this server signing in to Google; the same pattern could cover the others. Not yet tried on a real property.
+1. **Live data.** Google Analytics, ad platforms and Stripe. Today most diagnoses run on numbers you type in or on labelled assumptions. This is the biggest gap. Since 2026-12-10, `check_search_console` reads Search Console data that another MCP server or a CSV export provides, rather than this server signing in to Google; the same pattern could cover the others. Since 2026-12-22 it also reads rows from Google's own Search Console MCP server and generative AI rows. Tried on one real property, too small to test the lists; not yet on a signed-in call to Google's server.
 2. **Done 2026-10-05:** the three playbooks the evaluations showed were needed: founder-led-sales, activation-and-analytics and marketplace-and-registry-listings (mobile app stores: app-store-discovery).
 3. **The agent channel in strategy answers.** Done 2026-10-05: scan_source reports an MCP server and check_answer with agentChannel requires a line on how coding agents find and choose it.
 

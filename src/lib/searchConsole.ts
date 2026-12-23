@@ -1,9 +1,10 @@
 // Reads Google Search Console data that the agent fetched elsewhere (a Search Console MCP server, the API, or a CSV
 // exported from the Performance report) and points at what to act on. Nothing is fetched here and no Google account is
-// used. Sources, read 2026-12-10: research/search-console-data.md.
+// used. Sources, read 2026-12-10 and 2026-12-22: research/search-console-data.md.
 
 const PERF_HELP = "https://support.google.com/webmasters/answer/17011364";
 const DATA_HELP = "https://support.google.com/webmasters/answer/96568";
+const AI_HELP = "https://support.google.com/webmasters/answer/16984139";
 
 export interface SearchRow {
   query?: string;
@@ -19,8 +20,25 @@ export interface Inspection {
   coverageState?: string;
 }
 
+/** A row as Google's API or MCP server returns it (keys in the order of the dimensions), or with named fields. */
+export interface ApiRow {
+  query?: string;
+  page?: string;
+  keys?: string[];
+  clicks?: number;
+  impressions: number;
+  position?: number | null;
+}
+
+export interface AiRow {
+  page: string;
+  clicks: number;
+  impressions: number;
+}
+
 export interface SearchConsoleInput {
   rows?: SearchRow[];
+  aiRows?: AiRow[];
   totals?: { clicks?: number };
   brandTerms?: string[];
   inspections?: Inspection[];
@@ -46,6 +64,19 @@ export function binomialCdf(k: number, n: number, p: number): number {
     sum += Math.exp(logPmf);
   }
   return Math.min(1, sum);
+}
+
+/** Rows from the API (dimensions like "query") or from Google's MCP server (dimensions like "QUERY"). */
+export function rowsFromApi(rows: ApiRow[], dimensions: string[] = []): SearchRow[] {
+  const dims = dimensions.map((d) => d.toLowerCase());
+  return rows.map((r) => {
+    if (r.keys && !dims.length) throw new Error("rows with keys need dimensions, in the order the keys come in");
+    if (r.keys && r.keys.length !== dims.length) throw new Error(`a row has ${r.keys.length} keys but ${dims.length} ${dims.length === 1 ? "dimension was" : "dimensions were"} given; pass the dimensions of the request, in order`);
+    const at = (d: string) => (r.keys && dims.includes(d) ? r.keys[dims.indexOf(d)] : undefined);
+    const query = r.query ?? at("query");
+    const page = r.page ?? at("page");
+    return { ...(query !== undefined ? { query } : {}), ...(page !== undefined ? { page } : {}), clicks: r.clicks ?? 0, impressions: r.impressions, position: r.position };
+  });
 }
 
 /** Minimal CSV reader for Search Console exports: quoted fields, commas inside quotes, CRLF. */
@@ -106,6 +137,52 @@ export function rowsFromCsv(csv: string): SearchRow[] {
 const bandOf = (p: number) => (p < 2 ? "1-2" : p < 3 ? "2-3" : p < 5 ? "3-5" : p < 10 ? "5-10" : p < 20 ? "10-20" : "20+");
 const label = (r: SearchRow) => ({ ...(r.query !== undefined ? { query: r.query } : {}), ...(r.page !== undefined ? { page: r.page } : {}) });
 const LIST_MAX = 20;
+// Google leaves position out for Discover, News and AI rows; a 0 can't be a real position either.
+const hasPosition = (r: SearchRow) => typeof r.position === "number" && r.position >= 1;
+
+function byPage(rows: Array<{ page?: string; clicks: number; impressions: number }>): Map<string, AiRow> {
+  const out = new Map<string, AiRow>();
+  for (const r of rows) {
+    if (r.page === undefined) continue;
+    const p = out.get(r.page) ?? { page: r.page, clicks: 0, impressions: 0 };
+    out.set(r.page, { page: r.page, clicks: p.clicks + r.clicks, impressions: p.impressions + r.impressions });
+  }
+  return out;
+}
+
+/** Pages shown in Google's generative AI features. Google gives no query and no position for these. */
+function aiFeatures(aiRows: AiRow[], rows: SearchRow[], minImpr: number) {
+  const pages = [...byPage(aiRows).values()].sort((a, b) => b.impressions - a.impressions);
+  // Query rows leave out hidden queries, so a page's total can only come from rows grouped by page alone.
+  const overall = byPage(rows.filter((r) => r.query === undefined));
+  const clicks = pages.reduce((s, p) => s + p.clicks, 0);
+  const impressions = pages.reduce((s, p) => s + p.impressions, 0);
+  const pagesN = (n: number) => `${n} ${n === 1 ? "page" : "pages"}`;
+  const mismatched = pages.filter((p) => overall.has(p.page) && p.impressions > overall.get(p.page)!.impressions);
+  const zero = pages.filter((p) => p.clicks === 0 && p.impressions > 0);
+  const listed = zero.filter((p) => p.impressions >= minImpr);
+  return {
+    pagesShown: pages.length,
+    pages: pages.slice(0, LIST_MAX).map((p) => {
+      const all = overall.get(p.page);
+      return { ...p, ...(p.impressions ? { ctr: pct(p.clicks / p.impressions) } : {}), ...(all && all.impressions > 0 && p.impressions <= all.impressions ? { aiShareOfImpressions: pct(p.impressions / all.impressions) } : {}) };
+    }),
+    ...(pages.length > LIST_MAX ? { notListed: `${pagesN(pages.length - LIST_MAX)} more; the ${LIST_MAX} with the most AI impressions are listed.` } : {}),
+    ...(overall.size ? {} : { noShare: "AI's share of each page's impressions needs rows grouped by page alone (no query) for the same dates and search type." }),
+    ...(mismatched.length ? { mismatch: `${pagesN(mismatched.length)} had more AI impressions than overall impressions, so the two sets probably cover different dates, filters or search types. No share is given for ${mismatched.length === 1 ? "it" : "them"}.` } : {}),
+    shownNotClicked: {
+      found: listed.length,
+      rows: listed.slice(0, LIST_MAX).map((p) => {
+        const base = clicks / (impressions - p.impressions);
+        return { page: p.page, impressions: p.impressions, ...(clicks > 0 ? { chanceIfTypical: Number(binomialCdf(0, p.impressions, base).toPrecision(2)) } : {}) };
+      }),
+      ...(listed.length > LIST_MAX ? { notListed: `${pagesN(listed.length - LIST_MAX)} more; the ${LIST_MAX} with the most impressions are listed.` } : {}),
+      ...(zero.length > listed.length ? { fewImpressions: `${pagesN(zero.length - listed.length)} without a click had under ${minImpr} impressions and were left out.` } : {}),
+      note: `chanceIfTypical is how often a page with that many impressions would get no click if it had the CTR of the site's other AI rows. Above about 0.05, the zero says little.${clicks > 0 ? "" : " It is missing here because none of the rows has a click to compare with."} A page shown without clicks may still have been read as a source; these rows can't tell.`,
+    },
+    note: "Google reports these rows without queries or positions, so they don't show which questions the page appeared for or how prominently. They cover AI Overviews and AI Mode in Search (or AI features in Discover, if that search type was asked for), not the Gemini app or other companies' assistants. Data starts 2026-05-18. Overall Search Console figures already include these clicks and impressions: don't add the two.",
+  };
+}
 
 export function checkSearchConsole(input: SearchConsoleInput) {
   const rows = input.rows ?? [];
@@ -113,7 +190,7 @@ export function checkSearchConsole(input: SearchConsoleInput) {
   const minImpr = input.minImpressions ?? 20;
   const brand = (input.brandTerms ?? []).map((t) => t.toLowerCase()).filter(Boolean);
   const isBrand = (r: SearchRow) => r.query !== undefined && brand.some((t) => r.query!.toLowerCase().includes(t));
-  const positioned = rows.filter((r) => typeof r.position === "number" && r.impressions > 0);
+  const positioned = rows.filter((r) => hasPosition(r) && r.impressions > 0);
   const hasQuery = rows.some((r) => r.query !== undefined);
   const hasPage = rows.some((r) => r.page !== undefined);
   const dataLimits: string[] = [];
@@ -126,11 +203,15 @@ export function checkSearchConsole(input: SearchConsoleInput) {
       dataLimits.push(share <= 1
         ? `The rows carry ${pct(share)} of the property's ${input.totals.clicks} clicks for this period; the rest is in rows not passed in${hasQuery ? " or queries Google hides as too rare" : ""}. Quote the totals, not a sum of rows.`
         : `The rows add up to more clicks than the total given (${clicks} vs ${input.totals.clicks}), so the total may be for other dates or filters. The share of clicks the rows carry is unknown.`);
+    } else if (input.totals?.clicks === 0 && clicks === 0) {
+      dataLimits.push(`The property had 0 clicks in this period, so the click checks have nothing to compare.${hasQuery ? " Impressions from queries Google hides as too rare are missing from these rows." : ""}`);
+    } else if (input.totals?.clicks === 0) {
+      dataLimits.push(`The rows add up to ${clicks} clicks but the total given is 0, so the total may be for other dates or filters. The share of clicks the rows carry is unknown.`);
     } else if (hasQuery) {
       dataLimits.push("No totals were given, so it isn't known what share of clicks these rows carry. Google leaves out queries too rare to show: across a vendor's sample of 887,534 sites they held 46.77% of clicks, and low-traffic sites seem to lose more. Don't add the rows up and call it the site's traffic.");
     }
     dataLimits.push(`Average position is the site's topmost position on each results page, averaged. It mixes days, devices and places, so a query "at 12" may have sat at 4 on some searches and 30 on others. Rows under ${minImpr} impressions rest on few searches and are left out of the position checks.`);
-    const noPos = rows.length - rows.filter((r) => typeof r.position === "number").length;
+    const noPos = rows.length - rows.filter(hasPosition).length;
     if (noPos) dataLimits.push(`${rowsN(noPos)} had no position (Discover, News and AI results have none) and were skipped by the position checks.`);
   }
 
@@ -196,6 +277,8 @@ export function checkSearchConsole(input: SearchConsoleInput) {
     };
   }
 
+  if (input.aiRows?.length) out.aiFeatures = aiFeatures(input.aiRows, rows, minImpr);
+
   // Indexing, from URL Inspection results.
   if (input.inspections?.length || input.sitemapUrls?.length) {
     const sitemap = new Set((input.sitemapUrls ?? []).map((u) => u.trim()));
@@ -222,6 +305,6 @@ export function checkSearchConsole(input: SearchConsoleInput) {
 
   out.dataLimits = [...dataLimits, `Search Console data usually arrives 2-3 days late, and the latest days can still change (${DATA_HELP}).`];
   out.notChecked = "Nothing was fetched. Only the rows and inspections passed in were read; Search Console returns only the top rows, so rows past its limit or the limit asked for, and dates outside the request, were not seen. The live results pages, the pages' content and conversions were not checked.";
-  out.sources = [PERF_HELP, DATA_HELP];
+  out.sources = [PERF_HELP, DATA_HELP, ...(input.aiRows?.length ? [AI_HELP] : [])];
   return out;
 }

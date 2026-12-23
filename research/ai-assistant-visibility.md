@@ -74,7 +74,7 @@ Evidence tags as in knowledge/_conventions.md.
 - Whether blocking training bots measurably lowers brand recommendations in later models. No study found.
 - Whether citation-source shares (Wikipedia, Reddit) are stable; vendor studies show large shifts between 2024 and 2026 and use different prompt sets.
 - No validated, public method for "AI visibility" scores; how large a prompt panel must be for a stable mention rate is not established.
-- Whether Google Search Console will separate AI Mode / AI Overview citations as Bing now does.
+- Whether Google Search Console will split AI Mode from AI Overviews, or show queries as Bing does. Answered in part 2026-12-22: it now reports both together, by page but without queries (search-console-data.md §6).
 - Current state of OpenAI's ACP feed programme and Google's agentic checkout outside the US; both change often.
 - Whether Perplexity-User / ChatGPT-User fetches can be identified reliably in server logs (IP lists published vs spoofing).
 - Whether Bytespider (ByteDance) has a first-party documentation page; none found.
