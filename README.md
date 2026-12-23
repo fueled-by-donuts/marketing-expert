@@ -99,7 +99,7 @@ Ask in plain words; the server's instructions tell the agent which tools, prompt
 | How many leads do we need? Is the market big enough? | `funnel_analysis`, `market_size` |
 | Will a request on our marketplace or alert, or a user on our dating app, find a match in time? | `liquidity_math` |
 | What does this page or site actually show to people, Google and AI crawlers? | `audit_page`, `crawl_site`, `check_sitemap_robots`, `check_ai_crawler_access` |
-| Which searches are we close to winning, which pages get seen but not clicked, and which pages has Google left out? (Reads Search Console data from another MCP server or a CSV export; no Google sign-in here.) | `check_search_console` |
+| Which searches are we close to winning, which pages get seen but not clicked, which pages has Google left out, and which pages do AI Overviews and AI Mode show? (Reads Search Console data from Google's MCP server, another one or a CSV export; no Google sign-in here.) | `check_search_console` |
 | Do our site, docs and code agree on prices, data handling and what's shipped? | `scan_source` |
 | Is this copy clear, and does it fit the ad or search limits? | `analyze_copy`, `check_copy_limits`, `build_utm_link` |
 | Do the analytics events we send match our tracking plan, and what breaks if the plan changes? | `check_tracking_events`, `diff_tracking_schema` |
@@ -161,7 +161,7 @@ The audit tools fetch URLs the model chooses, and web pages can contain hidden i
 
 ## Limits
 
-- No live data connectors (Google Analytics, Search Console, ad platforms, Stripe): numbers come from you or from another MCP server you connect. `check_search_console` reads Search Console data fetched that way; it was tested on made-up rows, not on a real property.
+- No live data connectors (Google Analytics, Search Console, ad platforms, Stripe): numbers come from you or from another MCP server you connect. `check_search_console` reads Search Console data fetched that way, including from Google's own server (`https://searchconsole.googleapis.com/mcp`: no Google documentation found as of 2026-12-22; needs your own Google Cloud OAuth client; setup in `research/search-console-data.md` §6). It has been run on one real property, too small to test its lists, and its reading of Google's rows follows that server's published schema, not a signed-in call.
 - Evidence qualifiers and moves that bundle two actions still slip past the self-checks.
 - The playbooks outside developer tools haven't been evaluated yet.
 

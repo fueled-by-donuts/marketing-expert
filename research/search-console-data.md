@@ -1,4 +1,4 @@
-# What can an agent safely read from Google Search Console data? (checked 2026-12-10)
+# What can an agent safely read from Google Search Console data? (checked 2026-12-10; §6 2026-12-22)
 
 Question: `check_search_console` reads Search Console rows and URL Inspection results that another tool fetched. What do the rows mean, what do they leave out, and which checks hold up at founder traffic? Which Search Console MCP server exists for agents to fetch with, and what shape is its output?
 
@@ -47,8 +47,44 @@ Hop 0 (seed). Access: Google pages and the seotesting.com post were seen through
 - **Low CTR.** No fixed CTR-by-position curve is used: CTR at a position moves with AI Overviews (see `landscape-2026.md`), ads and query type. The tool compares a row with the site's own other rows in the same position band, and lists it only when its CTR is at most half of theirs and a binomial lower tail puts the chance below 1%. Bands are narrow at the top (1-2, 2-3) because CTR falls fast there. Brand searches can be left out with `brandTerms`. [derived]
 - **Overlapping pages.** A query showing two of the site's pages with real impressions each; `seo-content-and-architecture.md` gives merging and 301 as the fix when they compete. Google can show two pages on one results page, so the tool asks for a date view before acting. [derived]
 
+## 6. Google's own MCP server and generative AI rows (checked 2026-12-22)
+
+Sources:
+
+8. `https://searchconsole.googleapis.com/mcp`, called directly without signing in: `initialize`, `tools/list`, `tools/call`, and its OAuth metadata at `/.well-known/oauth-protected-resource/mcp`. [read 2026-12-22]
+9. Google, "Generative AI performance report (Search)." https://support.google.com/webmasters/answer/16984139; Discover version: https://support.google.com/webmasters/answer/16983858 [read 2026-12-22; fetch summary] [first-party]
+10. Google Search Central Blog, 9 Dec 2026. https://developers.google.com/search/blog/2026/12/search-console-api-ai-platforms [read 2026-12-22; fetch summary] [first-party]
+11. Schwartz, B., Search Engine Roundtable, 22 Dec 2026. https://www.seroundtable.com/google-search-console-mcp-42834.html [read 2026-12-22; fetch summary] [trade press]
+12. Southern, M., Search Engine Journal. https://www.searchenginejournal.com/google-server-lets-ai-assistants-query-search-console-data/602670/ [read 2026-12-22; fetch summary] [trade press]
+13. Claude Code docs, MCP. https://code.claude.com/docs/en/mcp [read 2026-12-22; fetch summary], and `claude mcp add --help` (2.1.347)
+
+The server:
+
+- It runs on Google's own API host and lists two tools, both marked read-only: `sites_list` and `query`. No URL inspection and no sitemaps. [8]
+- `query` takes `siteUrl`, `startDate`, `endDate`, `dimensions`, `rowLimit` (1 to 25,000), `startRow`, `type` and `scope`. Its values are upper case (`QUERY`, `PAGE`, `GENERATIVE_AI`) where the API's are lower or camel case. Its schema returns `rows` of `{keys, clicks, impressions, ctr, position}`, none marked required. [8]
+- Neither trade article found Google documentation or an announcement, and source 12 found no Google statement on whether it is meant for public use. It could change or go away without notice. [11, 12; derived]
+- `tools/list` works without signing in; `tools/call` returns 401. Google's authorization server advertises no dynamic client registration, so a client needs an OAuth client ID made in the user's own Google Cloud project. [8]
+- The metadata lists both `webmasters` (write) and `webmasters.readonly`. Pin the second. [8]
+
+Setup in Claude Code [derived from 8 and 13; not run end to end]: enable the Search Console API in a Google Cloud project, create a "Desktop app" OAuth client, then run this and sign in with `/mcp`:
+
+```bash
+claude mcp add-json google-search-console '{"type":"http","url":"https://searchconsole.googleapis.com/mcp","oauth":{"clientId":"YOUR_CLIENT_ID","callbackPort":8080,"scopes":"https://www.googleapis.com/auth/webmasters.readonly"}}' --client-secret
+```
+
+Generative AI rows:
+
+- Clicks, impressions and CTR from AI Overviews and AI Mode together, by page, country, device and date; Discover has its own report without devices. Data from 18 May 2026. [first-party, 9, 10; API reference, 3]
+- "Average position and query-level breakdowns aren't included." [first-party, 10] Asking for AI data by query returns an error. [11, 12]
+- The Gemini app and Search Labs experiments are not included. [first-party, 9]
+- The default scope, overall, includes the AI rows. [first-party, 3] So AI and overall figures must not be added. [derived]
+- A page's AI share is computed only against rows grouped by page alone: rows with a query leave out hidden queries, so they understate the page's total. [derived from 2]
+- A page with no AI clicks is listed with the chance of that zero at the CTR of the site's other AI rows; on few impressions the zero says little. [derived]
+
+First run on a real property, 2026-12-22: a small site with under 200 impressions in 28 days, no clicks and 2 AI impressions. The tool read the rows and correctly listed nothing, saying how many rows were under the impression floor. This tests the reading, not the lists.
+
 ## Open questions
 
-- None of these checks has been run on a real property's data. First run: compare the striking-distance and low-CTR lists with what an SEO would pick by hand.
+- None of these checks has been run on a property with enough traffic to fill the lists, and no signed-in call to Google's MCP server has been made. Next run: compare the striking-distance and low-CTR lists with what an SEO would pick by hand.
 - Whether 8-20 or 11-30 finds more pages that then move.
 - Read source 7 when a session can reach developers.google.com: it likely states the daily row cap per property.
