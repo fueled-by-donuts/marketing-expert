@@ -28,7 +28,7 @@ describe("compareWithMain", () => {
   it("reports a build behind main with the commit count", async () => {
     const { f, urls } = github();
     expect(await compareWithMain(OLD, f)).toMatchObject({ state: "behind", main: MAIN, behindBy: 3 });
-    expect(urls[1]).toBe(`https://api.github.com/repos/veksen-enterprises/marketing-expert/compare/${OLD}...${MAIN}`);
+    expect(urls[1]).toBe(`https://api.github.com/repos/fueled-by-donuts/marketing-expert/compare/${OLD}...${MAIN}`);
   });
   it("needs one request when the build is main", async () => {
     const { f, urls } = github();
@@ -50,7 +50,7 @@ describe("compareWithMain", () => {
   it("says it couldn't check, and how to check by hand, when GitHub can't be reached", async () => {
     const c = await compareWithMain(OLD, async () => { throw new Error("offline"); });
     expect(c).toMatchObject({ state: "not-checked" });
-    expect(describeCheck({ commit: OLD, dirty: false, builtAt: "t" }, c, "npx")).toMatch(/Couldn't check.*offline.*git ls-remote https:\/\/github.com\/veksen-enterprises\/marketing-expert main/);
+    expect(describeCheck({ commit: OLD, dirty: false, builtAt: "t" }, c, "npx")).toMatch(/Couldn't check.*offline.*git ls-remote https:\/\/github.com\/fueled-by-donuts\/marketing-expert main/);
   });
   it("doesn't ask GitHub when the build has no commit", async () => {
     const { f, urls } = github();

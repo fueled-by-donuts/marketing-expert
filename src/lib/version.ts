@@ -7,7 +7,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const REPO = "veksen-enterprises/marketing-expert";
+export const REPO = "fueled-by-donuts/marketing-expert";
 const HERE = dirname(fileURLToPath(import.meta.url));
 // dist/lib/version.js -> dist/build-info.json; in the plugin's bundle, bundle/build-info.json next to the code. Run from
 // src (tests), neither exists and the commit is unknown.

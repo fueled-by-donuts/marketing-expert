@@ -37729,7 +37729,7 @@ function getStartedText(goal) {
 
 ${strategySteps("the product in this repo; use the profile saved in step 4", goal)}`;
 }
-var INSTALL_COMMAND = "claude mcp add -s user -e NODE_OPTIONS=--max-semi-space-size=4 marketing-expert -- npx -y github:veksen-enterprises/marketing-expert";
+var INSTALL_COMMAND = "claude mcp add -s user -e NODE_OPTIONS=--max-semi-space-size=4 marketing-expert -- npx -y github:fueled-by-donuts/marketing-expert";
 function registerPrompts(server2) {
   server2.registerPrompt(
     "get_started",
@@ -43043,7 +43043,7 @@ function learnMore(pointer) {
 import { existsSync as existsSync5, readFileSync as readFileSync9 } from "node:fs";
 import { basename as basename2, dirname as dirname3, join as join10 } from "node:path";
 import { fileURLToPath as fileURLToPath2 } from "node:url";
-var REPO = "veksen-enterprises/marketing-expert";
+var REPO = "fueled-by-donuts/marketing-expert";
 var HERE = dirname3(fileURLToPath2(import.meta.url));
 var BUILD_INFO = [join10(HERE, "build-info.json"), join10(HERE, "..", "build-info.json")].find((p) => existsSync5(p)) ?? join10(HERE, "..", "build-info.json");
 function readBuildInfo(path = BUILD_INFO) {
