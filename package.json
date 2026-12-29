@@ -13,14 +13,14 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/veksen-enterprises/marketing-expert.git"
+    "url": "git+https://github.com/fueled-by-donuts/marketing-expert.git"
   },
   "keywords": [],
   "author": "",
   "bugs": {
-    "url": "https://github.com/veksen-enterprises/marketing-expert/issues"
+    "url": "https://github.com/fueled-by-donuts/marketing-expert/issues"
   },
-  "homepage": "https://github.com/veksen-enterprises/marketing-expert#readme",
+  "homepage": "https://github.com/fueled-by-donuts/marketing-expert#readme",
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.0",
     "node-html-parser": "^9.0.4",

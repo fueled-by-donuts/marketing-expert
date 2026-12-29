@@ -32,7 +32,7 @@ Needs Node 20 or later.
 **Claude Code.** Install the plugin. It brings the server and a `get-started` skill:
 
 ```
-/plugin install marketing-expert --marketplace veksen-enterprises/marketing-expert
+/plugin install marketing-expert --marketplace fueled-by-donuts/marketing-expert
 ```
 
 The plugin runs the server with `node` from its own folder, so it starts in about 0.1 seconds and takes half the memory of the npx install below (measured 2026-11-17: 48 MB against 103 MB). To update it, run `claude plugin update marketing-expert@marketing-expert` and start a new session.
@@ -44,9 +44,9 @@ Then, in a product's repo, run `/marketing-expert:get-started`. The agent reads 
 ```text
 Set up the marketing-expert MCP server for the product in this repo.
 1. If its tools (get_playbook, scan_source, check_answer) aren't available, install it, tell me to restart the session, and stop.
-   Claude Code: claude mcp add -s user -e NODE_OPTIONS=--max-semi-space-size=4 marketing-expert -- npx -y github:veksen-enterprises/marketing-expert
-   Other clients: add a server named marketing-expert running "npx -y github:veksen-enterprises/marketing-expert".
-2. Then read and follow https://raw.githubusercontent.com/veksen-enterprises/marketing-expert/main/skills/get-started/SKILL.md
+   Claude Code: claude mcp add -s user -e NODE_OPTIONS=--max-semi-space-size=4 marketing-expert -- npx -y github:fueled-by-donuts/marketing-expert
+   Other clients: add a server named marketing-expert running "npx -y github:fueled-by-donuts/marketing-expert".
+2. Then read and follow https://raw.githubusercontent.com/fueled-by-donuts/marketing-expert/main/skills/get-started/SKILL.md
 ```
 
 **Other MCP clients** (Claude Desktop's `claude_desktop_config.json`, Cursor's `~/.cursor/mcp.json` and most others):
@@ -56,7 +56,7 @@ Set up the marketing-expert MCP server for the product in this repo.
   "mcpServers": {
     "marketing-expert": {
       "command": "npx",
-      "args": ["-y", "github:veksen-enterprises/marketing-expert"],
+      "args": ["-y", "github:fueled-by-donuts/marketing-expert"],
       "env": { "NODE_OPTIONS": "--max-semi-space-size=4" }
     }
   }
@@ -170,7 +170,7 @@ More in [ROADMAP.md](ROADMAP.md); the principles and lessons behind the design a
 ## Development
 
 ```bash
-git clone https://github.com/veksen-enterprises/marketing-expert.git
+git clone https://github.com/fueled-by-donuts/marketing-expert.git
 cd marketing-expert
 npm install && npm run build
 npm test           # build first: the end-to-end test runs dist/

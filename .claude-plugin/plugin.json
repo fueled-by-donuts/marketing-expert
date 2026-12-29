@@ -1,11 +1,11 @@
 {
   "name": "marketing-expert",
   "description": "Careful marketing advisor for your product: the marketing-expert MCP server plus a get-started skill that profiles the repo and writes a first strategy.",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "author": {
-    "name": "veksen-enterprises"
+    "name": "fueled-by-donuts"
   },
-  "repository": "https://github.com/veksen-enterprises/marketing-expert",
+  "repository": "https://github.com/fueled-by-donuts/marketing-expert",
   "mcpServers": {
     "marketing-expert": {
       "command": "node",
